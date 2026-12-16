@@ -9,6 +9,7 @@ import { useAdminUiStore } from '../../store/adminUiStore';
 import { armAlarm, startAlarm, stopAlarm, isArmed } from '../../utils/orderAlarm';
 import { useStoreHoursStore, DEFAULT_STORE_HOURS } from '../../store/storeHoursStore';
 import { getOrderVipRedemptionInfo } from '../../store/loyaltyStore';
+import PagosNoCompletados from './PagosNoCompletados';
 
 export default function AdminOrders() {
   const { startEditingOrder } = useAdminUiStore();
@@ -358,6 +359,7 @@ export default function AdminOrders() {
 
   return (
     <div className="h-full flex flex-col bg-[#0A0A0E] relative">
+      <PagosNoCompletados />
       {!isAudioArmed && (
         <div className="absolute inset-0 z-50 bg-black/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
           <div className="w-24 h-24 bg-orange-500/20 rounded-full flex items-center justify-center mb-6 animate-pulse border border-orange-500/50">

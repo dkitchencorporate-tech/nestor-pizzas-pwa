@@ -25,7 +25,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Método no permitido' });
   }
 
-  const { checkoutReference, sweepPending } = req.body || {};
+  const { checkoutReference, sweepPending, listIncomplete } = req.body || {};
 
   const supabaseAnon = createClient(
     process.env.VITE_SUPABASE_URL,
@@ -35,6 +35,55 @@ export default async function handler(req, res) {
     process.env.VITE_SUPABASE_URL,
     process.env.SUPABASE_SERVICE_ROLE_KEY
   );
+
+  // Modo panel: pagos con tarjeta no completados en las últimas 12 h (solo administradores).
+  // Va en esta función porque el plan de Vercel limita el número de funciones.
+  if (listIncomplete === true) {
+    const authHeader = req.headers.authorization || '';
+    const callerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
+    if (!callerToken) return res.status(401).json({ error: 'Sesión de administrador requerida.' });
+    const supabaseUser = createClient(process.env.VITE_SUPABASE_URL, process.env.VITE_SUPABASE_ANON_KEY, {
+      global: { headers: { Authorization: `Bearer ${callerToken}` } }
+    });
+    const { data: { user } } = await supabaseUser.auth.getUser();
+    if (!user) return res.status(401).json({ error: 'Sesión inválida o expirada.' });
+    const { data: adminProfile } = await supabaseService.from('profiles').select('is_admin').eq('id', user.id).single();
+    if (!adminProfile || adminProfile.is_admin !== true) return res.status(403).json({ error: 'Acceso denegado.' });
+
+    const desde = new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString();
+    const { data: filas, error } = await supabaseService
+      .from('sumup_checkouts')
+      .select('id, created_at, status, amount, order_payload, order_id')
+      .gte('created_at', desde)
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (error) return res.status(500).json({ error: 'No se pudieron leer los pagos.' });
+
+    const rows = filas || [];
+    const hace10min = Date.now() - 10 * 60 * 1000;
+    const tel = (r) => String(r.order_payload?.p_client_phone || '').trim();
+    const pagadoDespues = (r) => rows.some(p => p.status === 'paid' && tel(p) && tel(p) === tel(r) && new Date(p.created_at) > new Date(r.created_at));
+    const vistos = new Set();
+    const incompletos = [];
+    for (const r of rows) {
+      if (r.order_id || r.status === 'paid' || r.status === 'processing') continue;
+      if (r.status === 'pending' && new Date(r.created_at).getTime() > hace10min) continue;
+      if (pagadoDespues(r)) continue;
+      const clave = tel(r) || r.id;
+      if (vistos.has(clave)) continue; // un aviso por cliente: el intento más reciente
+      vistos.add(clave);
+      incompletos.push({
+        id: r.id,
+        createdAt: r.created_at,
+        status: r.status,
+        amount: r.amount,
+        clientName: r.order_payload?.p_client_name || '',
+        clientPhone: tel(r),
+        items: (r.order_payload?.p_items || []).map(i => `${i.quantity}x ${i.customization_details?.name || 'Producto'}`).join(', ')
+      });
+    }
+    return res.status(200).json({ ok: true, incompletos });
+  }
 
   // Modo barrido automático (invocado por el TPV Admin cada 15s):
   // Verifica cualquier checkout pendiente reciente cuyos clientes hayan bloqueado el móvil
