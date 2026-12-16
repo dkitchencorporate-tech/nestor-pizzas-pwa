@@ -1,5 +1,20 @@
 import { createClient } from '@supabase/supabase-js';
 
+// SumUp deja reintentar con otra tarjeta dentro de la MISMA página de pago:
+// un checkout puede pasar por FAILED y acabar en PAID (casos reales: 30/09 y
+// 07/12, cobrados sin pedido). Si ya lo habíamos marcado como fallido, se
+// reabre a 'pending' para que la reclamación atómica cree el pedido. Solo
+// afecta a cobros sin pedido, así que nunca duplica uno ya creado.
+async function reabrirSiPagadoDespues(supabaseService, sumupCheckoutId) {
+  const { error } = await supabaseService
+    .from('sumup_checkouts')
+    .update({ status: 'pending' })
+    .eq('sumup_checkout_id', sumupCheckoutId)
+    .in('status', ['failed', 'expired'])
+    .is('order_id', null);
+  if (error) console.error('No se pudo reabrir el checkout pagado tras un fallo:', sumupCheckoutId, error);
+}
+
 // Verificación síncrona activa de pago con SumUp y creación atómica de pedido.
 // Invocado directamente por la PWA en /pago-verificando nada más regresar de SumUp.
 // Elimina la dependencia exclusiva de webhooks externos y confirma el pedido en ~500ms.
@@ -29,12 +44,13 @@ export default async function handler(req, res) {
       const cutoff = new Date(Date.now() - 90 * 60 * 1000).toISOString();
       const { data: pendings } = await supabaseService
         .from('sumup_checkouts')
-        .select('checkout_reference, sumup_checkout_id')
-        .eq('status', 'pending')
+        .select('checkout_reference, sumup_checkout_id, status')
+        .in('status', ['pending', 'failed', 'expired'])
+        .is('order_id', null)
         .not('sumup_checkout_id', 'is', null)
         .gte('created_at', cutoff)
         .order('created_at', { ascending: false })
-        .limit(5);
+        .limit(10);
 
       if (!pendings || pendings.length === 0) {
         return res.status(200).json({ ok: true, swept: 0, recovered: [] });
@@ -52,6 +68,7 @@ export default async function handler(req, res) {
           const sData = await sRes.json();
 
           if (sData.status === 'FAILED' || sData.status === 'EXPIRED') {
+            if (item.status !== 'pending') continue;
             await supabaseAnon.rpc('sumup_mark_checkout_failed', {
               p_sumup_checkout_id: item.sumup_checkout_id,
               p_status: sData.status === 'FAILED' ? 'failed' : 'expired'
@@ -61,6 +78,7 @@ export default async function handler(req, res) {
 
           if (sData.status !== 'PAID') continue;
 
+          await reabrirSiPagadoDespues(supabaseService, item.sumup_checkout_id);
           const { data: claimed } = await supabaseAnon.rpc('sumup_claim_checkout_for_processing', {
             p_sumup_checkout_id: item.sumup_checkout_id
           });
@@ -140,8 +158,12 @@ export default async function handler(req, res) {
       });
     }
 
-    // 3) Si ya está fallido o expirado
-    if (checkout.status === 'failed' || checkout.status === 'expired') {
+    // 3) Si ya está fallido o expirado. Si es reciente (menos de 24 h) y no
+    // tiene pedido, se vuelve a preguntar a SumUp: el cliente puede haber
+    // pagado con otra tarjeta en la misma página tras un primer rechazo.
+    const recienteSinPedido = !checkout.order_id && checkout.sumup_checkout_id &&
+      (Date.now() - new Date(checkout.created_at).getTime()) < 24 * 60 * 60 * 1000;
+    if ((checkout.status === 'failed' || checkout.status === 'expired') && !recienteSinPedido) {
       return res.status(200).json({
         ok: false,
         status: checkout.status
@@ -188,6 +210,7 @@ export default async function handler(req, res) {
     }
 
     // 6) Estado PAID confirmado por SumUp: Reclamar atómicamente
+    await reabrirSiPagadoDespues(supabaseService, checkout.sumup_checkout_id);
     const { data: claimed, error: claimError } = await supabaseAnon.rpc('sumup_claim_checkout_for_processing', {
       p_sumup_checkout_id: checkout.sumup_checkout_id
     });

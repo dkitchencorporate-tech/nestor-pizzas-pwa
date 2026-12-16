@@ -1,5 +1,20 @@
 import { createClient } from '@supabase/supabase-js';
 
+// SumUp deja reintentar con otra tarjeta dentro de la MISMA página de pago:
+// un checkout puede pasar por FAILED y acabar en PAID (casos reales: 30/09 y
+// 07/12, cobrados sin pedido). Si ya lo habíamos marcado como fallido, se
+// reabre a 'pending' para que la reclamación atómica cree el pedido. Solo
+// afecta a cobros sin pedido, así que nunca duplica uno ya creado.
+async function reabrirSiPagadoDespues(supabaseService, sumupCheckoutId) {
+  const { error } = await supabaseService
+    .from('sumup_checkouts')
+    .update({ status: 'pending' })
+    .eq('sumup_checkout_id', sumupCheckoutId)
+    .in('status', ['failed', 'expired'])
+    .is('order_id', null);
+  if (error) console.error('No se pudo reabrir el checkout pagado tras un fallo:', sumupCheckoutId, error);
+}
+
 // SumUp solo envía { event_type, id } — nunca el estado real. Su propia
 // documentación exige no fiarse del payload y siempre reconfirmar llamando
 // a su API. Este handler hace exactamente eso antes de tocar nada.
@@ -82,6 +97,8 @@ export default async function handler(req, res) {
     // Todavía pendiente — no hay nada que hacer aún.
     return res.status(200).json({ ok: true, status: checkout.status });
   }
+
+  await reabrirSiPagadoDespues(supabaseService, sumupCheckoutId);
 
   // Reclamación atómica: si otra entrega de este mismo webhook (reintento)
   // ya está procesando o ya procesó este pago, esta llamada no devuelve fila
