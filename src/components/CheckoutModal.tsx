@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useCartStore } from '../store/cartStore';
 import { useAuthStore } from '../store/authStore';
 import { supabase } from '../lib/supabase';
-import { isStoreOpen, generateAvailableTimeSlots } from '../utils/timeUtils';
+import { isStoreOpen, generateAvailableTimeSlots, getNextOpeningText } from '../utils/timeUtils';
 import { useHardwareBack } from '../utils/useHardwareBack';
 import { emailService } from '../lib/emailService';
 import { useI18nStore } from '../store/i18nStore';
@@ -10,6 +10,8 @@ import { useSettingsStore } from '../store/settingsStore';
 import { getCachedCatalogData } from '../lib/catalogPreload';
 import { useLoyaltyStore } from '../store/loyaltyStore';
 import { isJuevesPromoName, normalizeJuevesPromoName } from '../utils/juevesPromo';
+
+const PAYMENT_NOT_COMPLETED_MSG = 'Tu último pago con tarjeta no se completó y no se te ha cobrado nada. Suele pasar cuando el banco pide confirmar la compra (código por SMS o aviso en su app) y no se confirma a tiempo, o cuando la tarjeta no admite compras por internet. Vuelve a intentarlo confirmando en la app de tu banco, prueba con otra tarjeta o llámanos al 679 76 19 87.';
 
 interface CheckoutModalProps {
   onClose: () => void;
@@ -97,6 +99,53 @@ export default function CheckoutModal({ onClose, onSuccess }: CheckoutModalProps
 
   const isOpen = isStoreOpen();
   const availableSlots = generateAvailableTimeSlots(15);
+  const nextOpening = getNextOpeningText();
+
+  // Motivo visible cuando el botón de pedir está bloqueado (antes no se explicaba)
+  const blockReason: string | null = (!allowDelivery && !allowPickup)
+    ? 'Ahora mismo no aceptamos pedidos online. Llámanos al 679 76 19 87.'
+    : (!isOpen && availableSlots.length === 0)
+    ? `Estamos cerrados${nextOpening ? `: abrimos ${nextOpening}` : ''}.`
+    : !clientName
+    ? 'Falta tu nombre para poder enviar el pedido.'
+    : !clientPhone
+    ? 'Falta tu teléfono para poder enviar el pedido.'
+    : (deliveryMethod === 'delivery' && (!addressStreet || !addressNumber || !addressCP))
+    ? 'Falta la dirección completa: calle, número y código postal.'
+    : null;
+
+  // Si el último intento de pago online de este móvil no se completó, se explica al volver
+  useEffect(() => {
+    let raw: string | null = null;
+    try { raw = localStorage.getItem('np_last_checkout'); } catch { return; }
+    if (!raw) return;
+    let last: { ref: string; at: number } | null = null;
+    try { last = JSON.parse(raw); } catch { last = null; }
+    if (!last?.ref || Date.now() - last.at > 3 * 60 * 60 * 1000) {
+      try { localStorage.removeItem('np_last_checkout'); } catch {}
+      return;
+    }
+    if (Date.now() - last.at < 2 * 60 * 1000) return;
+    fetch('/api/sumup-verify-order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ checkoutReference: last.ref })
+    })
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (!data) return;
+        if (data.status === 'paid') {
+          try { localStorage.removeItem('np_last_checkout'); } catch {}
+          return;
+        }
+        if (data.status === 'failed' || data.status === 'expired' || data.status === 'pending') {
+          setPaymentError(PAYMENT_NOT_COMPLETED_MSG);
+          try { localStorage.removeItem('np_last_checkout'); } catch {}
+        }
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const { config: loyaltyConfig, fetchLoyaltyConfig } = useLoyaltyStore();
   useEffect(() => {
@@ -290,6 +339,8 @@ export default function CheckoutModal({ onClose, onSuccess }: CheckoutModalProps
         throw new Error(result.error || 'No se pudo iniciar el pago.');
       }
 
+      // Recuerda el intento para explicar el resultado si el cliente vuelve sin pagar
+      try { localStorage.setItem('np_last_checkout', JSON.stringify({ ref: result.checkoutReference, at: Date.now() })); } catch {}
       // Redirige a la página de pago alojada por SumUp
       window.location.href = result.hostedCheckoutUrl;
     } catch (err: any) {
@@ -732,7 +783,13 @@ export default function CheckoutModal({ onClose, onSuccess }: CheckoutModalProps
               </label>
             </div>
             {!isOpen && availableSlots.length === 0 && (
-              <p className="text-[10px] text-orange-400">{t('closed_no_slots')}</p>
+              <div className="rounded-xl border border-orange-500/40 bg-orange-500/10 p-3 text-xs text-orange-200 leading-relaxed">
+                <b className="block text-orange-300 mb-0.5">Ahora mismo estamos cerrados</b>
+                Hoy ya no quedan horas para pedir.{nextOpening ? ` Volvemos a abrir ${nextOpening}.` : ''} Puedes dejar tu carrito listo y pedir entonces.
+              </div>
+            )}
+            {!isOpen && availableSlots.length > 0 && (
+              <p className="text-[11px] text-sky-300 leading-snug">Todavía no hemos abierto: tu pedido queda <b>programado</b> para la hora que elijas.</p>
             )}
           </div>
 
@@ -832,6 +889,9 @@ export default function CheckoutModal({ onClose, onSuccess }: CheckoutModalProps
             </div>
           )}
 
+          {blockReason && !isProcessing && (
+            <p className="text-xs text-orange-300 font-semibold mb-3 text-center sm:text-left">{blockReason}</p>
+          )}
           <div className="flex items-center justify-between gap-4">
             <div>
               <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest block">{t('total_to_pay')}</span>

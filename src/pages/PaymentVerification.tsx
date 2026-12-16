@@ -163,7 +163,19 @@ export default function PaymentVerification() {
               <span className="text-4xl">✕</span>
             </div>
             <h2 className="font-display font-black text-xl text-white uppercase mb-2">El pago no se completó</h2>
-            <p className="text-zinc-400 text-sm mb-6">No te hemos cobrado nada. Tu carrito sigue intacto, puedes volver a intentarlo.</p>
+            <p className="text-zinc-400 text-sm mb-4">No te hemos cobrado nada y tu carrito sigue intacto.</p>
+            <div className="text-left bg-zinc-900/70 border border-zinc-800 rounded-2xl p-4 mb-6 text-xs text-zinc-300 leading-relaxed space-y-1.5">
+              <p className="font-bold text-white">Lo más habitual:</p>
+              <p>• Tu banco pidió confirmar la compra (código por SMS o aviso en su app) y no se llegó a confirmar.</p>
+              <p>• La tarjeta no tiene activadas las compras por internet o no tiene saldo suficiente.</p>
+              <p className="font-bold text-white pt-1">Qué puedes hacer:</p>
+              <p>• Vuelve a intentarlo y confirma el pago en la app de tu banco.</p>
+              <p>• Prueba con otra tarjeta o con Google Pay / Apple Pay.</p>
+              <p>• Si vuelve a fallar, llámanos y te lo tomamos por teléfono.</p>
+            </div>
+            <a href="tel:+34679761987" className="block w-full bg-green-600 hover:bg-green-500 text-white font-display font-black py-4 rounded-2xl uppercase tracking-wider text-sm transition-all mb-3">
+              Llamar al 679 76 19 87
+            </a>
             <button onClick={goHome} className="w-full bg-zinc-800 hover:bg-zinc-700 text-white font-display font-black py-4 rounded-2xl uppercase tracking-wider text-sm transition-all">
               Volver al pedido
             </button>
