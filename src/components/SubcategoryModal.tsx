@@ -67,7 +67,7 @@ export default function SubcategoryModal({ productGroup, onClose }: SubcategoryM
         <div className="sticky top-0 bg-gradient-to-r from-zinc-950 via-zinc-900 to-zinc-950 border-b border-zinc-800 p-5 rounded-t-[2rem] sm:rounded-t-3xl z-10 flex justify-between items-center shrink-0">
           <div>
             <span className="text-[10px] font-display font-bold uppercase tracking-widest text-green-400 block mb-0.5">
-              {t('select_beverages') || 'SELECCIONA TUS BEBIDAS'}
+              {t('select_beverages')}
             </span>
             <h2 className="text-xl sm:text-2xl font-display font-black text-white uppercase tracking-wider">{displayName}</h2>
             {displayDesc && <p className="text-zinc-400 text-xs mt-0.5">{displayDesc}</p>}
@@ -144,13 +144,11 @@ export default function SubcategoryModal({ productGroup, onClose }: SubcategoryM
                   >
                     {isAdded ? (
                       <>
-                        <span>✓</span>
-                        <span>{t('added') || 'AÑADIDO'}</span>
+                        <span>{t('added')}</span>
                       </>
                     ) : (
                       <>
-                        <span>+</span>
-                        <span>{t('add_item') || 'AÑADIR'}</span>
+                        <span>{t('add_item')}</span>
                       </>
                     )}
                   </button>
@@ -166,7 +164,7 @@ export default function SubcategoryModal({ productGroup, onClose }: SubcategoryM
             onClick={onClose}
             className="w-full sm:w-auto bg-green-600 hover:bg-green-500 text-white font-display font-black px-6 py-3 rounded-xl text-xs uppercase tracking-wider transition-all shadow-[0_0_15px_rgba(22,163,74,0.3)] text-center"
           >
-            {t('ready') || 'LISTO'}
+            {t('ready')}
           </button>
         </div>
 
