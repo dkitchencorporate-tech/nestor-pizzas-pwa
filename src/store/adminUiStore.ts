@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type AdminTab = 'orders' | 'history' | 'kiosk' | 'catalog' | 'analytics' | 'printers' | 'schedule' | 'clients' | 'promotions' | 'settings' | 'qr';
+export type AdminTab = 'orders' | 'history' | 'kiosk' | 'catalog' | 'analytics' | 'printers' | 'schedule' | 'clients' | 'promotions' | 'settings' | 'qr' | 'cuota';
 
 interface AdminUiState {
   activeTab: AdminTab;
