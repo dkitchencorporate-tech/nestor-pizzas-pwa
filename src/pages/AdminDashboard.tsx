@@ -12,6 +12,7 @@ import AdminSchedule from '../features/admin/AdminSchedule';
 import AdminStoreSettings from '../features/admin/AdminStoreSettings';
 import AdminPromotions from '../features/admin/AdminPromotions';
 import AdminQR from '../features/admin/AdminQR';
+import AdminMiCuota, { miCuotaVisible } from '../features/admin/AdminMiCuota';
 import { supabase } from '../lib/supabase';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { useAdminUiStore } from '../store/adminUiStore';
@@ -347,6 +348,15 @@ export default function AdminDashboard() {
             >
               🔳 <span className="uppercase tracking-wider">QR de la app</span>
             </button>
+            {/* 9. Mi cuota (oculta en producción hasta que DKitchen la active) */}
+            {miCuotaVisible() && (
+            <button
+              onClick={() => { setActiveTab('cuota'); setIsSidebarOpen(false); }}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all ${activeTab === 'cuota' ? 'bg-green-500/20 text-green-400 border border-green-500/30' : 'text-gray-400 hover:bg-zinc-800/50 hover:text-white'}`}
+            >
+              💳 <span className="uppercase tracking-wider">Mi cuota</span>
+            </button>
+            )}
           <div className="pt-4 mt-4 border-t border-zinc-800">
             <button 
               onClick={promptToInstall}
@@ -482,6 +492,7 @@ export default function AdminDashboard() {
           <div className={activeTab === 'promotions' ? 'block h-full overflow-y-auto' : 'hidden'}><AdminPromotions /></div>
           <div className={activeTab === 'settings' ? 'block h-full overflow-y-auto' : 'hidden'}><AdminStoreSettings /></div>
           <div className={activeTab === 'qr' ? 'block h-full overflow-y-auto' : 'hidden'}><AdminQR /></div>
+          {miCuotaVisible() && <div className={activeTab === 'cuota' ? 'block h-full overflow-y-auto' : 'hidden'}><AdminMiCuota /></div>}
         </div>
       </main>
       
