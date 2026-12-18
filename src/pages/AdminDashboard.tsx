@@ -18,6 +18,25 @@ import { usePWAInstall } from '../hooks/usePWAInstall';
 import { useAdminUiStore } from '../store/adminUiStore';
 import { initMasterPrintBridge } from '../utils/printerService';
 
+const ICONOS: Record<string, string> = {
+  "pedidos": "<path d=\"M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2\"/><rect x=\"9\" y=\"3\" width=\"6\" height=\"4\" rx=\"1\"/><path d=\"M9 12h6M9 16h4\"/>",
+  "tpv": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M8 20h8M12 16v4\"/>",
+  "clientes": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75\"/>",
+  "catalogo": "<path d=\"M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z\"/><path d=\"M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5\"/>",
+  "historial": "<path d=\"M3 12a9 9 0 1 0 3-6.7L3 8\"/><path d=\"M3 3v5h5M12 7v5l3 2\"/>",
+  "analitica": "<path d=\"M3 3v18h18\"/><path d=\"M7 15l4-4 3 3 5-6\"/>",
+  "horarios": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>",
+  "impresoras": "<path d=\"M6 9V3h12v6\"/><rect x=\"3\" y=\"9\" width=\"18\" height=\"8\" rx=\"2\"/><path d=\"M6 14h12v7H6z\"/>",
+  "promos": "<rect x=\"3\" y=\"8\" width=\"18\" height=\"4\" rx=\"1\"/><path d=\"M12 8v13M5 12v9h14v-9\"/><path d=\"M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5\"/>",
+  "ajustes": "<path d=\"M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6\"/>",
+  "qr": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><path d=\"M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3\"/>",
+  "cuota": "<rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M2 10h20M6 15h4\"/>"
+};
+const Icono = ({ n }: { n: string }) => (
+  <svg width="18" height="18" className="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONOS[n] }} />
+);
+
+
 export default function AdminDashboard() {
   const { t } = useI18nStore();
   const { user, profile, signIn, logout } = useAuthStore();
@@ -256,8 +275,8 @@ export default function AdminDashboard() {
               <img src="./assets/brand/logo_black_exact_2k.png" alt="Nestor Pizzas" className="w-full h-full object-contain" />
             </div>
             <div>
-              <h1 className="font-display font-black uppercase text-sm tracking-widest leading-none">Kitchen POS</h1>
-              <p className="text-[10px] text-green-400 font-mono mt-0.5">v2.0 Enterprise</p>
+              <h1 className="font-display font-black uppercase text-sm tracking-widest leading-none">Néstor Pizzas</h1>
+              <p className="text-[10px] text-green-400 font-mono mt-0.5">Panel de gestión</p>
             </div>
           </div>
           <button 
@@ -276,77 +295,77 @@ export default function AdminDashboard() {
               onClick={() => setActiveTab('orders')}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all ${activeTab === 'orders' ? 'bg-green-500/20 text-green-400 border border-green-500/30' : 'text-gray-400 hover:bg-zinc-800/50 hover:text-white'}`}
             >
-              📋 {t('orders')}
+              <Icono n="pedidos" /> {t('orders')}
             </button>
             {/* 2. TPV Kiosco */}
             <button 
               onClick={() => setActiveTab('kiosk')}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all ${activeTab === 'kiosk' ? 'bg-green-500/20 text-green-400 border border-green-500/30' : 'text-gray-400 hover:bg-zinc-800/50 hover:text-white'}`}
             >
-              🍕 {t('kiosk')}
+              <Icono n="tpv" /> {t('kiosk')}
             </button>
             {/* 2.5. Clientes */}
             <button
               onClick={() => setActiveTab('clients')}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all ${activeTab === 'clients' ? 'bg-green-500/20 text-green-400 border border-green-500/30' : 'text-gray-400 hover:bg-zinc-800/50 hover:text-white'}`}
             >
-              👥 <span className="uppercase tracking-wider">Clientes</span>
+              <Icono n="clientes" /> <span className="uppercase tracking-wider">Clientes</span>
             </button>
             {/* 3. Catálogo */}
             <button 
               onClick={() => setActiveTab('catalog')}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all ${activeTab === 'catalog' ? 'bg-green-500/20 text-green-400 border border-green-500/30' : 'text-gray-400 hover:bg-zinc-800/50 hover:text-white'}`}
             >
-              ⚙️ {t('catalog')}
+              <Icono n="catalogo" /> {t('catalog')}
             </button>
             {/* 4. Historial */}
             <button 
               onClick={() => setActiveTab('history')}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all ${activeTab === 'history' ? 'bg-green-500/20 text-green-400 border border-green-500/30' : 'text-gray-400 hover:bg-zinc-800/50 hover:text-white'}`}
             >
-              🗄️ {t('history')}
+              <Icono n="historial" /> {t('history')}
             </button>
             {/* 5. Analítica */}
             <button 
               onClick={() => setActiveTab('analytics')}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all ${activeTab === 'analytics' ? 'bg-green-500/20 text-green-400 border border-green-500/30' : 'text-gray-400 hover:bg-zinc-800/50 hover:text-white'}`}
             >
-              📊 {t('analytics')}
+              <Icono n="analitica" /> {t('analytics')}
             </button>
             {/* 5.5. Horarios */}
             <button
               onClick={() => { setActiveTab('schedule'); setIsSidebarOpen(false); }}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all ${activeTab === 'schedule' ? 'bg-green-500/20 text-green-400 border border-green-500/30' : 'text-gray-400 hover:bg-zinc-800/50 hover:text-white'}`}
             >
-              🕒 <span className="uppercase tracking-wider">Horarios</span>
+              <Icono n="horarios" /> <span className="uppercase tracking-wider">Horarios</span>
             </button>
             {/* 6. Impresoras */}
             <button
               onClick={() => { setActiveTab('printers'); setIsSidebarOpen(false); }}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all ${activeTab === 'printers' ? 'bg-green-500/20 text-green-400 border border-green-500/30' : 'text-gray-400 hover:bg-zinc-800/50 hover:text-white'}`}
             >
-              🖨️ <span className="uppercase tracking-wider">Impresoras</span>
+              <Icono n="impresoras" /> <span className="uppercase tracking-wider">Impresoras</span>
             </button>
             {/* 6.5. Promos y Puntos VIP */}
             <button
               onClick={() => { setActiveTab('promotions'); setIsSidebarOpen(false); }}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all ${activeTab === 'promotions' ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30 shadow-[0_0_15px_rgba(245,158,11,0.2)]' : 'text-gray-400 hover:bg-zinc-800/50 hover:text-white'}`}
             >
-              🎁 <span className="uppercase tracking-wider">Promos y Puntos VIP</span>
+              <Icono n="promos" /> <span className="uppercase tracking-wider">Promos y Puntos VIP</span>
             </button>
             {/* 7. Ajustes */}
             <button
               onClick={() => { setActiveTab('settings'); setIsSidebarOpen(false); }}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all ${activeTab === 'settings' ? 'bg-green-500/20 text-green-400 border border-green-500/30' : 'text-gray-400 hover:bg-zinc-800/50 hover:text-white'}`}
             >
-              ⚙️ <span className="uppercase tracking-wider">Ajustes Tienda</span>
+              <Icono n="ajustes" /> <span className="uppercase tracking-wider">Ajustes Tienda</span>
             </button>
             {/* 8. QR de la app */}
             <button
               onClick={() => { setActiveTab('qr'); setIsSidebarOpen(false); }}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all ${activeTab === 'qr' ? 'bg-green-500/20 text-green-400 border border-green-500/30' : 'text-gray-400 hover:bg-zinc-800/50 hover:text-white'}`}
             >
-              🔳 <span className="uppercase tracking-wider">QR de la app</span>
+              <Icono n="qr" /> <span className="uppercase tracking-wider">QR de la app</span>
             </button>
             {/* 9. Mi cuota (oculta en producción hasta que DKitchen la active) */}
             {miCuotaVisible() && (
@@ -354,7 +373,7 @@ export default function AdminDashboard() {
               onClick={() => { setActiveTab('cuota'); setIsSidebarOpen(false); }}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all ${activeTab === 'cuota' ? 'bg-green-500/20 text-green-400 border border-green-500/30' : 'text-gray-400 hover:bg-zinc-800/50 hover:text-white'}`}
             >
-              💳 <span className="uppercase tracking-wider">Mi cuota</span>
+              <Icono n="cuota" /> <span className="uppercase tracking-wider">Mi cuota</span>
             </button>
             )}
           <div className="pt-4 mt-4 border-t border-zinc-800">
@@ -442,7 +461,7 @@ export default function AdminDashboard() {
                     : 'text-zinc-400 hover:text-white hover:bg-zinc-800/60'
                 }`}
               >
-                <span>📋</span> <span>Pedidos</span>
+                <Icono n="pedidos" /> <span>Pedidos</span>
               </button>
               <button
                 onClick={() => setActiveTab('kiosk')}
@@ -452,7 +471,7 @@ export default function AdminDashboard() {
                     : 'text-zinc-400 hover:text-white hover:bg-zinc-800/60'
                 }`}
               >
-                <span>🍕</span> <span>TPV Kiosco</span>
+                <Icono n="tpv" /> <span>TPV Kiosco</span>
               </button>
             </div>
           </div>
