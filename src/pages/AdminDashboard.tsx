@@ -12,7 +12,7 @@ import AdminSchedule from '../features/admin/AdminSchedule';
 import AdminStoreSettings from '../features/admin/AdminStoreSettings';
 import AdminPromotions from '../features/admin/AdminPromotions';
 import AdminQR from '../features/admin/AdminQR';
-import AdminMiCuota, { miCuotaVisible } from '../features/admin/AdminMiCuota';
+import AdminMiCuota, { miCuotaVisible, useEstadoCuota, AvisoCuota } from '../features/admin/AdminMiCuota';
 import { supabase } from '../lib/supabase';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { useAdminUiStore } from '../store/adminUiStore';
@@ -41,6 +41,9 @@ export default function AdminDashboard() {
   const { t } = useI18nStore();
   const { user, profile, signIn, logout } = useAuthStore();
   const { activeTab, setActiveTab } = useAdminUiStore();
+  const cuota = useEstadoCuota();
+  // Vuelta del pago de la cuota (?cuota=ok|cancelada): se abre directamente «Mi cuota».
+  useEffect(() => { if (new URLSearchParams(window.location.search).get('cuota')) setActiveTab('cuota'); }, [setActiveTab]);
   const [isSaturated, setIsSaturated] = useState(false);
   const [isStoreClosed, setIsStoreClosed] = useState(false);
   const [isPrelaunchActive, setIsPrelaunchActive] = useState(false);
@@ -495,6 +498,7 @@ export default function AdminDashboard() {
           </div>
         </div>
 
+        <AvisoCuota estado={cuota.estado} onVer={() => setActiveTab('cuota')} />
         <div className="flex-1 overflow-hidden relative">
           <div className={activeTab === 'orders' ? 'block h-full' : 'hidden'}><AdminOrders /></div>
           <div className={activeTab === 'kiosk' ? 'block h-full' : 'hidden'}><AdminKiosk /></div>
@@ -511,7 +515,7 @@ export default function AdminDashboard() {
           <div className={activeTab === 'promotions' ? 'block h-full overflow-y-auto' : 'hidden'}><AdminPromotions /></div>
           <div className={activeTab === 'settings' ? 'block h-full overflow-y-auto' : 'hidden'}><AdminStoreSettings /></div>
           <div className={activeTab === 'qr' ? 'block h-full overflow-y-auto' : 'hidden'}><AdminQR /></div>
-          {miCuotaVisible() && <div className={activeTab === 'cuota' ? 'block h-full overflow-y-auto' : 'hidden'}><AdminMiCuota /></div>}
+          {miCuotaVisible() && <div className={activeTab === 'cuota' ? 'block h-full overflow-y-auto' : 'hidden'}><AdminMiCuota {...cuota} /></div>}
         </div>
       </main>
       
