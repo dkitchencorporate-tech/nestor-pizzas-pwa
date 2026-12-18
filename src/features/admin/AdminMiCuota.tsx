@@ -2,7 +2,7 @@
 // No llama a ninguna función del servidor (el proyecto ya usa las 12 de su plan): el historial,
 // las facturas y la forma de pago viven en el portal de cliente de Stripe, al que se entra con el correo.
 // Oculta en producción hasta que DKitchen la active (MI_CUOTA_ACTIVA); en las vistas previas se ve siempre.
-export const MI_CUOTA_ACTIVA = false;
+export const MI_CUOTA_ACTIVA = true;
 export const miCuotaVisible = () =>
   MI_CUOTA_ACTIVA || (typeof window !== 'undefined' && !window.location.hostname.endsWith('nestorpizzas.es'));
 
